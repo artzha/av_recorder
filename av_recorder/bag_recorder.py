@@ -20,34 +20,41 @@ import json
 class BagRecorder(Node):
     """Node for managing ROS2 bag recording with topic filtering."""
     
-    # PS4 Controller button mappings
-    BUTTON_CIRCLE = 1  # Red circle - toggle recording
-    
     def __init__(self):
         super().__init__('bag_recorder')
+        default_topics = []
+        self.declare_parameter('joystick_topic', '/joystick')
+        self.declare_parameter('record_button', 2)
+        self.declare_parameter('topics_to_record', default_topics)
+        self.declare_parameter('bag_storage_path', '/spot_logs/arthur')
+        self.joystick_topic = self.get_parameter(
+            'joystick_topic').get_parameter_value().string_value
+        self.record_button_idx = self.get_parameter(
+            'record_button').get_parameter_value().integer_value
+        if self.record_button_idx < 0:
+            self.get_logger().warn(
+                f'Invalid record_button={self.record_button_idx}, using default 2')
+            self.record_button_idx = 2
+        configured_topics = list(self.get_parameter(
+            'topics_to_record').get_parameter_value().string_array_value)
+        self.topics_to_record = configured_topics if configured_topics else default_topics
+        if not configured_topics:
+            self.get_logger().warn(
+                'topics_to_record is empty, using built-in default topic list')
+        storage_path_param = self.get_parameter(
+            'bag_storage_path').get_parameter_value().string_value
+        if not storage_path_param:
+            self.get_logger().warn(
+                'bag_storage_path is empty, using /spot_logs/arthur')
+            storage_path_param = '/spot_logs/arthur'
+        self.bag_storage_path = os.path.expanduser(storage_path_param)
         
         # Recording state
         self.is_recording = False
         self.writer = None
         self.recording_lock = threading.Lock()
         
-        # Default topics to record
-        self.topics_to_record = [
-            '/scan',
-            '/camera_0/image_raw/compressed',
-            '/ackermann_curvature_drive',
-            '/car_status',
-            '/joystick',
-            '/imu',
-            '/odom',
-            '/tf',
-            '/tf_static'
-        ]
-        
-        # Storage location for bags
-        self.bag_storage_path = os.path.expanduser('~/roboracer_ws/data/rosbags')
-        if not os.path.exists(self.bag_storage_path):
-            os.makedirs(self.bag_storage_path)
+        os.makedirs(self.bag_storage_path, exist_ok=True)
         
         # Subscribers
         self.record_sub = self.create_subscription(
@@ -59,7 +66,7 @@ class BagRecorder(Node):
         
         self.joystick_sub = self.create_subscription(
             Joy,
-            '/joystick',
+            self.joystick_topic,
             self.joystick_callback,
             10
         )
@@ -87,11 +94,17 @@ class BagRecorder(Node):
         # Publish status and topic list periodically
         self.status_timer = self.create_timer(0.5, self.publish_status)
         
-        # Track previous joystick button state
-        self.prev_circle = 0
+        # Track previous record button state.
+        self.prev_record_button = 0
         
         self.get_logger().info('Bag Recorder Node initialized')
         self.get_logger().info(f'Recording directory: {self.bag_storage_path}')
+        self.get_logger().info(
+            f'Loaded {len(self.topics_to_record)} topics from configuration')
+        self.get_logger().info(
+            f'Joystick control topic: {self.joystick_topic}, '
+            f'record button index: {self.record_button_idx}'
+        )
         self.publish_current_topics()
     
     def record_callback(self, msg):
@@ -103,22 +116,24 @@ class BagRecorder(Node):
     
     def joystick_callback(self, msg):
         """Handle joystick input for PS4 controller recording control."""
-        if len(msg.buttons) <= self.BUTTON_CIRCLE:
-            return
+        assert self.record_button_idx < len(msg.buttons), "Record button index out of range"
         
         # Detect button press (transition from 0 to 1)
-        circle_pressed = msg.buttons[self.BUTTON_CIRCLE] == 1 and self.prev_circle == 0
+        button_pressed = (
+            msg.buttons[self.record_button_idx] == 1 and
+            self.prev_record_button == 0
+        )
         
         # Update previous state
-        self.prev_circle = msg.buttons[self.BUTTON_CIRCLE]
+        self.prev_record_button = msg.buttons[self.record_button_idx]
         
-        # Toggle recording on circle button press
-        if circle_pressed:
+        # Toggle recording on configured record button press.
+        if button_pressed:
             if self.is_recording:
-                self.get_logger().info('Circle button pressed - stopping recording')
+                self.get_logger().info('Record button pressed - stopping recording')
                 self.stop_recording()
             else:
-                self.get_logger().info('Circle button pressed - starting recording')
+                self.get_logger().info('Record button pressed - starting recording')
                 self.start_recording()
     
     def set_topics_callback(self, msg):
@@ -160,7 +175,7 @@ class BagRecorder(Node):
             
             # Generate bag file name with timestamp
             timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-            bag_path = os.path.join(self.bag_storage_path, f'roboracer_{timestamp}')
+            bag_path = os.path.join(self.bag_storage_path, f'mission_{timestamp}')
             
             try:
                 # Create the writer

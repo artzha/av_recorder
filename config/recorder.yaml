@@ -1,0 +1,31 @@
+/recorder:
+  ros__parameters:
+    joystick_topic: /joystick
+    record_button: 2
+    bag_storage_path: /spot_logs/arthur
+    topics_to_record:
+      - /status
+      - /autonomy_arbiter/enabled
+      - /velodyne_points
+      - /imu
+      - /odometry
+      - /lio_prediction
+      - /robot_description
+      - /scan
+      - /tf
+      - /tf_static
+      - /navigation/cmd_vel
+      - /cmd_vel
+      - /joint_states
+      - /joystick
+      - /joy
+      - /odom
+      - /imuodom_path
+      - /laser_odometry
+      - /vectornav/imu
+      - /vectornav/gps
+      - /vectornav/magnetic
+      - /rgb/image_raw
+      - /rgb/camera_info
+      - /depth_to_rgb/image_raw
+      - /depth_to_rgb/camera_info
