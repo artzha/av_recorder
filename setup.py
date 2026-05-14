@@ -29,6 +29,7 @@ setup(
     entry_points={
         'console_scripts': [
             'bag_recorder = av_recorder.bag_recorder:main',
+            'bag_recorder_native = av_recorder.bag_recorder_native:main',
         ],
     },
 )

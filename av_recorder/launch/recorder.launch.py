@@ -33,7 +33,7 @@ def generate_launch_description():
         record_button_arg,
         Node(
             package='av_recorder',
-            executable='bag_recorder',
+            executable='bag_recorder_native',
             name='recorder',
             output='screen',
             parameters=[

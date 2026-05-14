@@ -1,8 +1,8 @@
-/recorder:
+/**:
   ros__parameters:
     joystick_topic: /joystick
     record_button: 2
-    bag_storage_path: /spot_logs/arthur
+    bag_storage_path: /spot_logs/arthurz
     topics_to_record:
       - /status
       - /autonomy_arbiter/enabled
@@ -14,7 +14,6 @@
       - /scan
       - /tf
       - /tf_static
-      - /navigation/cmd_vel
       - /cmd_vel
       - /joint_states
       - /joystick
@@ -22,10 +21,49 @@
       - /odom
       - /imuodom_path
       - /laser_odometry
+      - /vectornav/imu_uncompensated
       - /vectornav/imu
       - /vectornav/gps
       - /vectornav/magnetic
+      - /camera/rgb/image_raw/compressed
+      - /camera/rgb/camera_info
+      - /camera/depth/image_raw
+      - /camera/depth/camera_info
       - /rgb/image_raw
       - /rgb/camera_info
       - /depth_to_rgb/image_raw
       - /depth_to_rgb/camera_info
+      - /ironback_robot_description
+      # legged_deployment / waypoint_planner_node (configs/waypoint_planner.yaml)
+      #   image_plan_topic, obs_mosaic_topic, foresight_status_topic
+      - /legged_deployment/image_plan/compressed
+      - /legged_deployment/observation_mosaic/compressed
+      - /legged_deployment/foresight_status
+      # legged_deployment / lelan_planner_node (configs/lelan_planner.yaml)
+      #   image_plan_topic and foresight_status_topic are shared with the
+      #   waypoint planner (only one planner runs at a time, listed above);
+      #   debug_path_topic is unique to LeLaN.
+      - /legged_deployment/lelan/predicted_path
+      # Goal command + planner-side path debug (published by monitor /
+      # graph_navigation, not the planner nodes themselves, but useful to
+      # have in the bag alongside the planner outputs above).
+      - /legged_deployment/foresight_planner/goal_command
+      - /legged_deployment/planned_path_xyz
+      - /trajectory
+      # graph_navigation
+      - /navigation/path_rollouts
+      - /navigation/carrot_path_rollout
+      - /navigation/cmd_vel
+      - /navigation/mission_status
+      - /navigation/geojson_waypoints
+      - /navigation/costmap_rollouts_image
+      - /navigation/bev_costmap_rollouts_image
+      - /graph_navigation/foresight_status
+      - /visualization
+      - /map_lines
+      - /robot_position
+      - /forward_predicted_pcl
+      - /carrot
+      - /localization
+      - /next_gps_goal
+
